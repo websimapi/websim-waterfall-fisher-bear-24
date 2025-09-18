@@ -119,8 +119,11 @@ export function createScenery() {
     const numTrees = 25;
     for (let i = 0; i < numTrees; i++) {
         const side = Math.random() < 0.5 ? -1 : 1;
-        // Position on the grass banks, avoiding the absolute edges.
-        const x = side * (7 - (bankWidth / 2) + 0.5 + Math.random() * (bankWidth - 1));
+        // Position on the grass banks, avoiding the absolute edges and river.
+        // The river is between x=-4 and x=4. Tree leaves are 1.5 wide. Bushes are ~1.2 wide.
+        // We want x to be > 4 + (leaf_width/2) = 4.75. Let's start at 5.
+        // The bank is from x=4 to x=10.
+        const x = side * (5.0 + Math.random() * (bankWidth - 1.5)); // Place between 5 and 9.5 from center
         const z = -8 - (bankLength / 2) + 0.5 + Math.random() * (bankLength - 1);
         group.add(createTree(x, groundY, z));
 
@@ -128,7 +131,9 @@ export function createScenery() {
         if (Math.random() > 0.65) {
             const bushX = x + (Math.random() - 0.5) * 2;
             const bushZ = z + (Math.random() - 0.5) * 2;
-            group.add(createBush(bushX, groundY, bushZ));
+            // Clamp bush X to stay on the bank
+            const clampedBushX = side * Math.max(5.0, Math.min(Math.abs(bushX), 10.0 - 0.6));
+            group.add(createBush(clampedBushX, groundY, bushZ));
         }
     }
 
@@ -191,6 +196,35 @@ export function createScenery() {
         distantTerrainGroup.add(peakChunk);
     }
     
+    // Add expansive grassy terrain on top of mountains
+    for (let i = 0; i < 120; i++) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const z = -40 - (Math.random() * 100);
+        const x = side * (12 + Math.random() * 50);
+
+        const w = 5 + Math.random() * 15;
+        const d = 5 + Math.random() * 15;
+        const h = 0.5 + Math.random() * 4;
+        
+        // Find a plausible y position by raycasting down, or just place them higher up
+        const y = 15 + Math.random() * 30;
+
+        const mat = terrainColors[Math.floor(Math.random() * 2)]; // grassMat or rockMat
+        const grassChunk = createVoxel(x, y, z, w, h, d, mat);
+        distantTerrainGroup.add(grassChunk);
+
+        // Add some detail on top of this new terrain
+        if (Math.random() > 0.7) {
+            const detailX = x + (Math.random() - 0.5) * w;
+            const detailZ = z + (Math.random() - 0.5) * d;
+            if (Math.random() > 0.4) {
+                distantTerrainGroup.add(createTree(detailX, y + h / 2, detailZ));
+            } else {
+                distantTerrainGroup.add(createBush(detailX, y + h / 2, detailZ));
+            }
+        }
+    }
+
     group.add(distantTerrainGroup);
 
     return group;
